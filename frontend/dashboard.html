@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Kodbank</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <div class="auth-container dashboard-container">
+        <h1>Kodbank Dashboard</h1>
+        <p class="subtitle">Manage your funds with ease and security.</p>
+
+        <div class="balance-card">
+            <p id="balance-label" style="color: var(--text-muted); font-size: 1.1rem;">Click below to view your current
+                balance</p>
+            <div id="balance-display" class="balance-display">
+                Your balance is: <span id="balance-amount" style="color: var(--accent);"></span>
+            </div>
+            <button id="checkBalanceBtn">Check Balance</button>
+        </div>
+
+        <div class="auth-footer">
+            <button id="logoutBtn"
+                style="background: transparent; border: 1px solid rgba(255,255,255,0.1); margin-top: 2rem;">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        const checkBtn = document.getElementById('checkBalanceBtn');
+        const balanceDisplay = document.getElementById('balance-display');
+        const balanceAmount = document.getElementById('balance-amount');
+        const balanceLabel = document.getElementById('balance-label');
+
+        checkBtn.addEventListener('click', async () => {
+            try {
+                // Fetch balance with credentials (cookies)
+                const response = await fetch('/api/user/check-balance', {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' },
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    balanceLabel.style.display = 'none';
+                    balanceDisplay.style.display = 'block';
+                    balanceAmount.innerText = `$${result.balance.toLocaleString()}`;
+
+                    // Trigger Animation
+                    balanceDisplay.classList.add('animate-pop');
+                    setTimeout(() => balanceDisplay.classList.remove('animate-pop'), 500);
+
+                    // Trigger Confetti
+                    confetti({
+                        particleCount: 150,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#6366f1', '#c084fc', '#10b981']
+                    });
+                } else {
+                    alert(result.message);
+                    if (result.message.includes('Authentication') || result.message.includes('expired')) {
+                        window.location.href = 'login.html';
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to fetch balance.');
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            // Simple logout: delete cookie (client-side if possible) or just redirect
+            document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+
+</html>
